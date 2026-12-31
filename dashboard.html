@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Short-Film Director Studio — Animatic</title>
+<style>
+  :root{--bg:#0d0b14;--panel:#1a1626;--panel2:#241d38;--ink:#f2ecff;--muted:#a99fc4;
+        --accent:#ffb340;--accent2:#ff5c7a;--ok:#4ade80;--line:#372d52}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink)}
+  header{padding:22px 28px 8px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
+  h1{margin:0;font-size:30px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-style:italic;margin-top:4px}
+  #providerBadge{font-family:monospace;font-size:12px;background:var(--panel2);border:1px solid var(--line);
+                 border-radius:999px;padding:7px 13px;color:var(--muted)}
+  #providerBadge b{color:var(--ok)}
+  main{display:grid;grid-template-columns:360px 1fr;gap:18px;padding:16px 28px 30px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  label{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent)}
+  textarea{width:100%;min-height:120px;margin:8px 0;background:#100c1c;color:var(--ink);
+           border:1px solid var(--line);border-radius:10px;padding:11px;font-family:inherit;font-size:15px}
+  select,button{font-family:inherit;font-size:14px;border-radius:9px;padding:9px 13px}
+  select{background:#100c1c;color:var(--ink);border:1px solid var(--line);width:100%;margin-bottom:10px}
+  button{background:var(--accent);color:#241300;border:0;font-weight:bold;cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:normal}
+  button:hover{filter:brightness(1.1)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .pipeline{margin-top:16px}
+  .layer{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;
+         border-bottom:1px dashed var(--line);color:var(--muted)}
+  .layer.done{color:var(--ink)} .layer .tick{color:var(--ok)}
+  .bar{height:9px;background:#100c1c;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));
+           transition:width .45s ease}
+  .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  canvas{display:block;width:100%;aspect-ratio:16/9}
+  .subtitle{position:absolute;left:0;right:0;bottom:26px;text-align:center;padding:0 8%;
+            font-size:clamp(15px,2.4vw,23px);text-shadow:0 2px 8px #000;color:#fff;pointer-events:none}
+  .subtitle b{color:var(--accent)}
+  .slate{position:absolute;top:12px;left:14px;font-family:monospace;font-size:12px;color:#fff;
+         background:rgba(0,0,0,.55);padding:5px 9px;border-radius:6px}
+  .transport{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .transport input[type=range]{flex:1;accent-color:var(--accent)}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .meta div{background:var(--panel2);border-radius:10px;padding:10px 12px}
+  .meta small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-size:11px}
+  .meta strong{font-size:17px}
+  .chars{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .char{flex:1;min-width:170px;background:var(--panel2);border-radius:10px;padding:11px;font-size:13px}
+  .swatches{display:flex;gap:5px;margin:7px 0}.swatches i{width:26px;height:16px;border-radius:4px;display:block}
+  .shots{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .shot{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;
+        font-size:13px;cursor:pointer;text-align:left;color:var(--ink);font-weight:normal}
+  .shot.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .shot h4{margin:0 0 5px;font-size:14px;color:var(--accent)}
+  .shot p{margin:3px 0;color:var(--muted)}
+  .shot .dlg{color:var(--ink);font-style:italic}
+  #printArea{display:none}
+  @media print{body{background:#fff;color:#000}header,main{display:none}
+               #printArea{display:block;padding:24px;font-family:serif}
+               #printArea table{border-collapse:collapse;width:100%;font-size:12px}
+               #printArea td,#printArea th{border:1px solid #999;padding:5px;text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🎬 AI Short-Film <span>Director Studio</span></h1>
+    <div class="sub">3–4 line story → scenes, shots, dialogue, lighting &amp; a playable animatic</div>
+  </div>
+  <div id="providerBadge">providers: checking…</div>
+</header>
+
+<main>
+  <section class="card">
+    <label for="sample">Sample story</label>
+    <select id="sample">
+      <option value="">— write my own —</option>
+      <option value="0">Village homecoming (nostalgic)</option>
+      <option value="1">Station in the rain (romantic, Marathi mix)</option>
+      <option value="2">The locked room (suspense)</option>
+      <option value="3">Flood rescue (heroic)</option>
+    </select>
+    <label for="story">Your story prompt</label>
+    <textarea id="story">Meera returns to her village after ten years in the city. At the railway station in the rain she meets Aarav, her childhood friend. Aaji is waiting at the old family home with stories and hot chai. Together they decide to repair the house and stay for the festival.</textarea>
+    <div class="row">
+      <button id="directBtn">🎥 Direct my film</button>
+      <button class="ghost" id="demoBtn">Load demo plan</button>
+    </div>
+    <div class="pipeline">
+      <label>Pipeline layers</label>
+      <div class="bar"><div id="progressFill"></div></div>
+      <div id="layers"><div class="layer">Waiting for a story…</div></div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="exportBtn">⬇ Export shot list JSON</button>
+      <button class="ghost" id="printBtn">🖨 Print shot list</button>
+    </div>
+    <p style="color:var(--muted);font-size:13px">Local mode runs fully offline
+    (TF-IDF mood model + rule-based planner + canvas animatic + WebAudio score).
+    Add API keys in <code>.env</code> for LLM script polish, generated keyframes,
+    image-to-video and studio TTS — see README.</p>
+  </section>
+
+  <section>
+    <div class="stage">
+      <canvas id="screen" width="960" height="540"></canvas>
+      <div class="slate" id="slate">NO PLAN YET</div>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div class="transport">
+      <button id="playBtn">▶ Play animatic</button>
+      <button class="ghost" id="musicBtn">🎵 BGM: off</button>
+      <button class="ghost" id="voiceBtn">🗣 Voiceover: off</button>
+      <input type="range" id="scrub" min="0" max="100" value="0">
+      <span id="clock" style="font-family:monospace;font-size:13px">0.0s / 0s</span>
+    </div>
+    <div class="meta" id="meta"></div>
+    <div class="chars" id="chars"></div>
+    <div class="shots" id="shots"></div>
+  </section>
+</main>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+const SAMPLES = [
+ "Meera returns to her village after ten years in the city. At the railway station in the rain she meets Aarav, her childhood friend. Aaji is waiting at the old family home with stories and hot chai. Together they decide to repair the house and stay for the festival.",
+ "Pausat station var Meera ani Aarav achanak bhetle, ani junya athavani parat aalya. Ti tyachyakade baghun hasli ani tyach man tichyat adakla. Doghe chai pitat junya goshti bolat rahile.",
+ "A detective follows a shadow through dark foggy alleys at midnight. Someone is knocking from inside the locked room nobody opened. She finds a mysterious key and hears footsteps behind her.",
+ "She rescues children from the flood despite the raging river. A young farmer fights drought and saves the village harvest. Together they rebuild the school against all odds."
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let plan = null, flatShots = [], playing = false, playhead = 0, lastTs = null;
+let musicOn = false, voiceOn = false, audioCtx = null, musicTimer = null, spokenShot = -1;
+
+$("sample").addEventListener("change", e => {
+  if (e.target.value !== "") $("story").value = SAMPLES[Number(e.target.value)];
+});
+
+async function loadStatus() {
+  try {
+    const r = await fetch("/api/status"); const d = await r.json();
+    const p = d.providers;
+    const on = Object.entries(p).filter(([k,v]) => v === true).map(([k]) => k);
+    $("providerBadge").innerHTML = p.mode === "production"
+      ? "mode: <b>production</b> · " + on.join(", ")
+      : "mode: <b>local</b> · no API keys configured (offline pipeline)";
+  } catch (e) { $("providerBadge").textContent = "providers: server unreachable"; }
+}
+loadStatus();
+
+async function direct(useDemo) {
+  $("directBtn").disabled = true;
+  animatePipeline(null);
+  try {
+    const r = useDemo
+      ? await fetch("/api/demo")
+      : await fetch("/api/plan", {method:"POST", headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({story: $("story").value})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    setPlan(data);
+  } catch (e) {
+    $("layers").innerHTML = '<div class="layer">⚠ ' + esc(e.message) +
+      ' — is the server running? (python app.py)</div>';
+  } finally { $("directBtn").disabled = false; }
+}
+$("directBtn").addEventListener("click", () => direct(false));
+$("demoBtn").addEventListener("click", () => direct(true));
+
+function animatePipeline(layers) {
+  const names = layers || ["Parse story beats","TF-IDF mood classifier",
+    "Character consistency seeds","Scene / shot / camera planner",
+    "Lighting design","Music brief","Animatic playback"];
+  $("layers").innerHTML = names.map((n,i) =>
+    `<div class="layer" id="layer${i}"><span>${typeof n==="string"?n:n.label}</span><span class="tick"></span></div>`).join("");
+  names.forEach((n,i) => setTimeout(() => {
+    const el = $("layer"+i); if (!el) return;
+    el.classList.add("done");
+    el.querySelector(".tick").textContent = "✓ " + (typeof n==="string" ? "" : n.detail);
+    $("progressFill").style.width = ((i+1)/names.length*100) + "%";
+  }, 160*(i+1)));
+}
+
+function setPlan(data) {
+  plan = data; playhead = 0; spokenShot = -1;
+  flatShots = [];
+  plan.scenes.forEach(sc => sc.shots.forEach(sh => flatShots.push({...sh, scene: sc})));
+  animatePipeline(plan.pipeline);
+  $("meta").innerHTML = [
+    ["Title", plan.title], ["Mood (TF-IDF)", plan.mood + " · " + Math.round(plan.mood_confidence*100) + "%"],
+    ["Scenes / shots", plan.total_scenes + " / " + plan.total_shots],
+    ["Animatic runtime", plan.runtime_seconds + "s"],
+    ["Music", plan.music.key + " · " + plan.music.tempo_bpm + " BPM"],
+    ["Language", plan.language]
+  ].map(([k,v]) => `<div><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("");
+  $("chars").innerHTML = plan.characters.map(c => `
+    <div class="char"><strong>${esc(c.name)}</strong> <span style="color:var(--muted)">${esc(c.role)} · seed ${esc(c.seed)}</span>
+      <div class="swatches">${c.palette.map(col => `<i style="background:${esc(col)}"></i>`).join("")}</div>
+      ${esc(c.hair_colour)} ${esc(c.hair_style)} hair · ${esc(c.wardrobe)}<br>
+      <span style="color:var(--muted)">accessory: ${esc(c.accessory)}</span></div>`).join("");
+  $("shots").innerHTML = flatShots.map((sh,i) => `
+    <button class="shot" data-i="${i}">
+      <h4>Shot ${esc(sh.number)} · ${esc(sh.shot_size)}</h4>
+      <p>${esc(sh.scene.heading)} · ${esc(sh.scene.beat)}</p>
+      <p>📷 ${esc(sh.camera_angle)}, ${esc(sh.camera_movement)}, ${esc(sh.lens_mm)}mm · ${esc(sh.duration_seconds)}s</p>
+      <p>💡 ${esc(sh.lighting)}</p>
+      ${sh.dialogue ? `<p class="dlg">${esc(sh.speaker)}: “${esc(sh.dialogue)}”</p>` : ""}
+    </button>`).join("");
+  document.querySelectorAll(".shot").forEach(el =>
+    el.addEventListener("click", () => { seekToShot(Number(el.dataset.i)); }));
+  drawFrame(0);
+}
+
+function shotAt(time) {
+  let acc = 0;
+  for (let i = 0; i < flatShots.length; i++) {
+    if (time < acc + flatShots[i].duration_seconds) return {index:i, local:(time-acc)/flatShots[i].duration_seconds};
+    acc += flatShots[i].duration_seconds;
+  }
+  return {index: flatShots.length-1, local: 1};
+}
+function seekToShot(i) {
+  playhead = flatShots.slice(0,i).reduce((a,s) => a+s.duration_seconds, 0) + 0.01;
+  spokenShot = -1; drawFrame(playhead);
+}
+
+/* ---------- storyboard canvas: same character seed => same person ---------- */
+const SKY = {joyful:["#7ec8ff","#fff3b0"], romantic:["#ff9e7a","#ffd9a0"],
+  melancholic:["#46506b","#8a93a8"], suspense:["#0b1026","#1d2b45"],
+  heroic:["#f2a65a","#ffe3ae"], nostalgic:["#c98f5f","#f0d9b5"]};
+function drawCharacter(ctx, ch, x, groundY, scale, walkPhase) {
+  const bob = Math.sin(walkPhase) * 4 * scale;
+  const headR = 26*scale, bodyH = 95*scale;
+  ctx.save(); ctx.translate(x, groundY + bob);
+  ctx.fillStyle = ch.palette[2];                       // legs
+  ctx.fillRect(-14*scale, -bodyH*0.45, 11*scale, bodyH*0.45);
+  ctx.fillRect(4*scale, -bodyH*0.45, 11*scale, bodyH*0.45);
+  ctx.fillStyle = ch.palette[0];                       // torso / wardrobe colour
+  ctx.beginPath(); ctx.roundRect(-24*scale, -bodyH, 48*scale, bodyH*0.62, 12*scale); ctx.fill();
+  ctx.strokeStyle = ch.palette[0]; ctx.lineWidth = 11*scale; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-22*scale,-bodyH+14*scale);
+  ctx.lineTo(-36*scale, -bodyH*0.55 + Math.sin(walkPhase)*8*scale); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(22*scale,-bodyH+14*scale);
+  ctx.lineTo(36*scale, -bodyH*0.55 - Math.sin(walkPhase)*8*scale); ctx.stroke();
+  ctx.fillStyle = ch.skin_tone;                        // head, seeded face params
+  ctx.beginPath();
+  ctx.ellipse(0, -bodyH-headR*0.8, headR*ch.jaw_width+8*scale, headR, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = ch.hair_colour.includes("grey") ? "#b8b8b8" : "#1c1410";
+  ctx.beginPath(); ctx.ellipse(0, -bodyH-headR*1.15, headR*0.95, headR*0.62, 0, Math.PI, Math.PI*2); ctx.fill();
+  if (ch.hair_style.includes("braid") || ch.hair_style.includes("long"))
+    ctx.fillRect(headR*0.6, -bodyH-headR, 9*scale, 62*scale);
+  ctx.fillStyle = "#14100c";                           // eyes at seeded spacing
+  const eyeDx = headR * ch.eye_spacing * 1.4;
+  ctx.beginPath(); ctx.arc(-eyeDx, -bodyH-headR*0.8, 2.6*scale, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc( eyeDx, -bodyH-headR*0.8, 2.6*scale, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#7a4a2b"; ctx.lineWidth = 2*scale;
+  ctx.beginPath(); ctx.arc(0, -bodyH-headR*0.55, 7*scale, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  if (ch.accessory.includes("spectacles")) {
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 2*scale;
+    ctx.strokeRect(-eyeDx-8*scale, -bodyH-headR*0.8-7*scale, 16*scale, 14*scale);
+    ctx.strokeRect( eyeDx-8*scale, -bodyH-headR*0.8-7*scale, 16*scale, 14*scale);
+  }
+  ctx.restore();
+}
+function drawFrame(time) {
+  const cv = $("screen"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!plan || !flatShots.length) {
+    ctx.fillStyle = "#17122a"; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = "#a99fc4"; ctx.font = "26px Georgia"; ctx.textAlign = "center";
+    ctx.fillText("Write a story and press “Direct my film”", W/2, H/2); return;
+  }
+  const {index, local} = shotAt(time), shot = flatShots[index], scene = shot.scene;
+  // camera: pan / zoom derived from the planned movement + shot size
+  const zoomBase = {"wide":1,"medium":1.35,"medium close-up":1.7,"close-up":2.3}[shot.shot_size] || 1.2;
+  let zoom = zoomBase, panX = 0;
+  if (shot.camera_movement.includes("pan")) panX = (local-0.5) * 140;
+  if (shot.camera_movement.includes("dolly")) zoom = zoomBase * (1 + local*0.45);
+  if (shot.camera_movement.includes("pull back") || shot.camera_movement.includes("crane"))
+    zoom = zoomBase * (1.35 - local*0.35);
+  if (shot.camera_movement.includes("handheld")) panX = Math.sin(time*9)*5;
+  ctx.save();
+  ctx.translate(W/2 + panX, H*0.72); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H*0.72);
+  const [skyTop, skyBot] = SKY[plan.mood] || SKY.nostalgic;
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, skyTop); grad.addColorStop(1, skyBot);
+  ctx.fillStyle = grad; ctx.fillRect(-W*0.4, -H*0.4, W*1.8, H*1.4);
+  const night = scene.time_of_day === "night" || plan.mood === "suspense";
+  ctx.fillStyle = night ? "#f4f1de" : "#fff7cc";       // sun / moon
+  ctx.beginPath(); ctx.arc(W*0.8, H*0.2, night?30:44, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(40,60,45,.85)";                // hills
+  ctx.beginPath(); ctx.moveTo(-W*0.4, H*0.72);
+  for (let x=-W*0.4; x<=W*1.4; x+=40) ctx.lineTo(x, H*0.72 - 60 - 45*Math.sin(x/170 + scene.number));
+  ctx.lineTo(W*1.4, H); ctx.lineTo(-W*0.4, H); ctx.fill();
+  ctx.fillStyle = "rgba(25,20,35,.9)";                 // rooftops / skyline
+  for (let i=0;i<7;i++){ const bx=W*0.04+i*W*0.14, bh=60+((i*53+scene.number*31)%70);
+    ctx.fillRect(bx, H*0.74-bh, W*0.1, bh);
+    ctx.beginPath(); ctx.moveTo(bx-6,H*0.74-bh); ctx.lineTo(bx+W*0.05,H*0.74-bh-26);
+    ctx.lineTo(bx+W*0.1+6,H*0.74-bh); ctx.fill();
+    ctx.fillStyle = night ? "#ffd97a" : "rgba(255,255,255,.35)";
+    ctx.fillRect(bx+14, H*0.74-bh+16, 13, 16); ctx.fillStyle = "rgba(25,20,35,.9)"; }
+  ctx.fillStyle = "#2e2440"; ctx.fillRect(-W*0.4, H*0.74, W*1.8, H*0.3);  // ground
+  if (/rain|paus/i.test(plan.story)) {                 // rain streaks
+    ctx.strokeStyle = "rgba(200,220,255,.55)"; ctx.lineWidth = 2;
+    for (let i=0;i<70;i++){ const rx=(i*137+time*420)%W, ry=(i*89+time*620)%H;
+      ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx-6,ry+20); ctx.stroke(); }
+  }
+  const chars = plan.characters.slice(0,2);
+  chars.forEach((ch,i) => {
+    const walk = shot.camera_movement.includes("tracking") ? time*6 : time*1.6;
+    const x = W*(i===0?0.42:0.6) + (shot.camera_movement.includes("tracking") ? (local-0.5)*120 : 0);
+    drawCharacter(ctx, ch, x, H*0.86, shot.shot_size==="close-up"?1.5:1.05, walk + i*2);
+  });
+  ctx.restore();
+  // letterbox bars for the cinema feel
+  ctx.fillStyle = "#000"; ctx.fillRect(0,0,W,34); ctx.fillRect(0,H-34,W,34);
+  $("slate").textContent = `SC ${scene.number} · SHOT ${shot.number} · ${shot.shot_size.toUpperCase()} · ${shot.lens_mm}mm`;
+  $("subtitle").innerHTML = shot.dialogue
+    ? `<b>${esc(shot.speaker)}:</b> ${esc(shot.dialogue)}` : "";
+  $("clock").textContent = time.toFixed(1) + "s / " + plan.runtime_seconds + "s";
+  $("scrub").value = plan.runtime_seconds ? time/plan.runtime_seconds*100 : 0;
+  document.querySelectorAll(".shot").forEach((el,i) =>
+    el.classList.toggle("active", i === index));
+  if (voiceOn && playing && shot.dialogue && spokenShot !== index) {
+    spokenShot = index; speak(shot.dialogue);
+  }
+}
+
+/* ---------- transport ---------- */
+$("playBtn").addEventListener("click", () => {
+  if (!plan) { direct(false); return; }
+  playing = !playing; lastTs = null;
+  $("playBtn").textContent = playing ? "⏸ Pause" : "▶ Play animatic";
+  if (playing) requestAnimationFrame(tick);
+  else if (window.speechSynthesis) speechSynthesis.cancel();
+});
+function tick(ts) {
+  if (!playing) return;
+  if (lastTs !== null) playhead += (ts-lastTs)/1000;
+  lastTs = ts;
+  if (playhead >= plan.runtime_seconds) {
+    playhead = plan.runtime_seconds; playing = false;
+    $("playBtn").textContent = "↺ Replay animatic";
+    drawFrame(playhead); playhead = 0; return;
+  }
+  drawFrame(playhead);
+  requestAnimationFrame(tick);
+}
+$("scrub").addEventListener("input", e => {
+  if (!plan) return;
+  playhead = plan.runtime_seconds * e.target.value/100; spokenShot = -1;
+  drawFrame(playhead);
+});
+
+/* ---------- WebAudio BGM synth, scale/tempo from the music brief ---------- */
+$("musicBtn").addEventListener("click", () => {
+  musicOn = !musicOn;
+  $("musicBtn").textContent = "🎵 BGM: " + (musicOn ? "on" : "off");
+  if (musicOn) startMusic(); else stopMusic();
+});
+function startMusic() {
+  stopMusic();
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const scale = (plan && plan.music.scale) || [261.63,329.63,392,523.25];
+  const bpm = (plan && plan.music.tempo_bpm) || 84;
+  let step = 0;
+  const note = () => {
+    if (!musicOn) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = plan && plan.mood === "suspense" ? "sawtooth" : "triangle";
+    osc.frequency.value = scale[step % scale.length] * (step % 8 >= 4 ? 2 : 1);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.14, t+0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 60/bpm*0.95);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 60/bpm);
+    if (step % 4 === 0) {  // soft bass root
+      const bass = audioCtx.createOscillator(), bg = audioCtx.createGain();
+      bass.type = "sine"; bass.frequency.value = scale[0]/2;
+      bg.gain.setValueAtTime(0.1, t);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 240/bpm);
+      bass.connect(bg).connect(audioCtx.destination);
+      bass.start(t); bass.stop(t + 240/bpm);
+    }
+    step++;
+  };
+  note(); musicTimer = setInterval(note, 60000/bpm);
+}
+function stopMusic() { if (musicTimer) clearInterval(musicTimer); musicTimer = null; }
+
+/* ---------- voiceover via speechSynthesis when available ---------- */
+$("voiceBtn").addEventListener("click", () => {
+  voiceOn = !voiceOn; spokenShot = -1;
+  $("voiceBtn").textContent = "🗣 Voiceover: " + (voiceOn ? "on" : "off");
+  if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  if (voiceOn && !window.speechSynthesis)
+    $("voiceBtn").textContent = "🗣 Voiceover: not supported in this browser";
+});
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = plan && plan.language !== "english" ? "mr-IN" : "en-IN";
+  utter.rate = 0.95;
+  speechSynthesis.speak(utter);
+}
+
+/* ---------- export / print ---------- */
+$("exportBtn").addEventListener("click", () => {
+  if (!plan) return;
+  const blob = new Blob([JSON.stringify(plan, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = plan.title.toLowerCase().replace(/[^a-z0-9]+/g,"-") + "-shot-list.json";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("printBtn").addEventListener("click", () => {
+  if (!plan) return;
+  $("printArea").innerHTML = `<h1>${esc(plan.title)}</h1>
+    <p><b>Logline:</b> ${esc(plan.logline)}</p>
+    <p>Mood: ${esc(plan.mood)} · ${esc(plan.total_scenes)} scenes · ${esc(plan.total_shots)} shots ·
+       ${esc(plan.runtime_seconds)}s · Music: ${esc(plan.music.brief)}</p>
+    <table><tr><th>#</th><th>Scene</th><th>Size</th><th>Camera</th><th>Action / Dialogue</th><th>Sec</th></tr>
+    ${flatShots.map(sh => `<tr><td>${esc(sh.number)}</td><td>${esc(sh.scene.heading)}</td>
+      <td>${esc(sh.shot_size)}</td><td>${esc(sh.camera_angle)}, ${esc(sh.camera_movement)}, ${esc(sh.lens_mm)}mm</td>
+      <td>${esc(sh.action)}${sh.dialogue ? `<br><i>${esc(sh.speaker)}: ${esc(sh.dialogue)}</i>` : ""}</td>
+      <td>${esc(sh.duration_seconds)}</td></tr>`).join("")}</table>`;
+  window.print();
+});
+
+drawFrame(0);
+direct(true);   // open with the demo animatic ready to play
+</script>
+</body>
+</html>

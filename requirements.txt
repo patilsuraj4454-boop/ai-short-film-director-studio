@@ -1,0 +1,3 @@
+# No third-party dependencies: Python 3.10+ standard library only.
+# Optional production providers (OpenAI / Replicate / ElevenLabs) are
+# called with urllib when their API keys are set in the environment.

@@ -1,0 +1,27 @@
+[
+  {
+    "expected_mood": "nostalgic",
+    "id": "village-homecoming",
+    "story": "Meera returns to her childhood village after ten years and walks past the mango trees near grandmother house. Old photographs bring back summers, school days and bicycle rides long ago. Aaji tells stories of the old cinema hall while rain reminds her of monsoon holidays. She decides to repair the old family home and stay."
+  },
+  {
+    "expected_mood": "romantic",
+    "id": "station-romance-marathi",
+    "story": "Pausat station var Meera ani Aarav achanak bhetle, ani junya athavani parat aalya. Ti tyachyakade baghun hasli ani tyach man tichyat adakla. Doghe chai pitat junya goshti bolat rahile."
+  },
+  {
+    "expected_mood": "suspense",
+    "id": "locked-room",
+    "story": "A detective follows a shadow through dark foggy alleys at midnight. Someone is knocking from inside the locked room nobody opened. She finds a mysterious key and hears footsteps behind her."
+  },
+  {
+    "expected_mood": "heroic",
+    "id": "flood-rescue",
+    "story": "She rescues children from the flood despite the raging river. A young farmer fights drought and saves the village harvest. Together they rebuild the school against all odds."
+  },
+  {
+    "expected_mood": "joyful",
+    "id": "monsoon-festival",
+    "story": "Children laugh and dance in the monsoon rain at the village festival. Friends reunite for a wedding full of colour, dancing and laughter. A grandmother wins the cooking contest and everyone cheers with sweets and music."
+  }
+]
